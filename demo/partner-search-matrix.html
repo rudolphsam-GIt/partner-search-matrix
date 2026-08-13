@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Partner Search Matrix — Data Analytics</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --panel: #161d2e;
+    --panel-2: #1d2740;
+    --border: #263250;
+    --text: #e7ecf5;
+    --muted: #93a0bd;
+    --accent: #5b8cff;
+    --accent-soft: rgba(91, 140, 255, 0.15);
+    --s0: #202a41;
+    --s1: #2a3a5c;
+    --s2: #2f5170;
+    --s3: #2f6f7c;
+    --s4: #2f9070;
+    --s5: #46b26a;
+    --chip: #223052;
+    --chip-text: #b9c6e6;
+    --danger: #f08a84;
+    --radius: 12px;
+    --shadow: 0 6px 24px rgba(0,0,0,0.35);
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f7fc;
+    --panel: #ffffff;
+    --panel-2: #eef2f9;
+    --border: #dbe3f0;
+    --text: #1a2333;
+    --muted: #5b6b86;
+    --accent: #3f6fe0;
+    --accent-soft: rgba(63, 111, 224, 0.12);
+    --s0: #e3e9f4;
+    --chip: #e7edf8;
+    --chip-text: #3a4a68;
+    --shadow: 0 6px 24px rgba(31, 45, 71, 0.12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(91,140,255,0.12), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 32px 24px 64px;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+
+  header.hero { margin-bottom: 24px; position: relative; }
+  .theme-btn {
+    position: absolute; top: 0; right: 0;
+    background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer;
+  }
+  .theme-btn:hover { color: var(--text); border-color: var(--accent); }
+  .eyebrow {
+    display: inline-block; font-size: 12px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent);
+    background: var(--accent-soft); padding: 4px 10px; border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); max-width: 760px; }
+
+  .stats { display: flex; gap: 14px; flex-wrap: wrap; margin: 22px 0; }
+  .stat {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 18px; min-width: 130px;
+  }
+  .stat .n { font-size: 26px; font-weight: 700; }
+  .stat .l { color: var(--muted); font-size: 13px; }
+
+  .controls {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .ctrl-row { margin-bottom: 16px; }
+  .ctrl-row:last-child { margin-bottom: 0; }
+  .ctrl-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 8px; gap: 12px;
+  }
+  .ctrl-head label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .ctrl-head .hint { font-size: 12px; color: var(--muted); }
+  .search-input {
+    width: 100%; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+    font-size: 14px; outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+
+  .toggle-set { display: flex; flex-wrap: wrap; gap: 8px; }
+  .toggle {
+    background: var(--panel-2); color: var(--chip-text);
+    border: 1px solid var(--border); border-radius: 999px;
+    padding: 6px 13px; font-size: 13px; cursor: pointer; user-select: none;
+    transition: all 0.12s ease;
+  }
+  .toggle:hover { border-color: var(--accent); }
+  .toggle.on { background: var(--accent); color: #06122e; border-color: var(--accent); font-weight: 600; }
+
+  .controls-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); gap: 12px;
+  }
+  .weight-note { font-size: 12px; color: var(--muted); }
+  .btn-clear {
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  .btn-clear:hover { color: var(--text); border-color: var(--accent); }
+
+  .table-wrap {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: auto; box-shadow: var(--shadow);
+  }
+  table { border-collapse: collapse; width: 100%; min-width: 1040px; }
+  thead th {
+    position: sticky; top: 0; background: var(--panel-2); z-index: 2;
+    text-align: center; padding: 12px 8px; font-size: 12px; color: var(--muted);
+    border-bottom: 1px solid var(--border); white-space: nowrap; cursor: pointer;
+    user-select: none;
+  }
+  thead th:first-child { text-align: left; position: sticky; left: 0; z-index: 3; }
+  thead th.sorted { color: var(--accent); }
+  thead th .arrow { font-size: 10px; opacity: 0.8; }
+  th.sel-skill { color: var(--accent); }
+  th.partner-col, td.partner-col {
+    position: sticky; left: 0; background: var(--panel); z-index: 1;
+    text-align: left; min-width: 240px;
+  }
+  tbody td {
+    padding: 12px 8px; text-align: center; border-bottom: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+  }
+  tbody tr:hover td { background: rgba(91,140,255,0.06); }
+  tbody tr:hover td.partner-col { background: var(--panel-2); }
+
+  .p-name { font-weight: 600; }
+  .p-meta { color: var(--muted); font-size: 12px; }
+  .meta-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .mchip {
+    background: var(--panel-2); color: var(--muted); font-size: 10px;
+    padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border);
+  }
+  .mchip.on { background: var(--accent); color: #06122e; font-weight: 600; border-color: var(--accent); }
+  .contact-link {
+    margin-top: 9px; background: transparent; border: 1px solid var(--border);
+    color: var(--accent); border-radius: 7px; padding: 5px 12px; font-size: 12px;
+    cursor: pointer; font-weight: 500;
+  }
+  .contact-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+  .cell {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 30px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    color: #eaf3ff;
+  }
+  .cell.dim { opacity: 0.4; }
+  .cell.hit { box-shadow: 0 0 0 2px var(--accent); }
+  .lvl-0 { background: var(--s0); color: var(--muted); }
+  .lvl-1 { background: var(--s1); }
+  .lvl-2 { background: var(--s2); }
+  .lvl-3 { background: var(--s3); }
+  .lvl-4 { background: var(--s4); }
+  .lvl-5 { background: var(--s5); }
+
+  .match-col { min-width: 92px; }
+  .match {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 56px; padding: 5px 10px; border-radius: 8px;
+    font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums;
+  }
+  .m-hi   { background: #46b26a; color: #06210f; }
+  .m-mid  { background: #2f9070; color: #eafff4; }
+  .m-low  { background: #b8873a; color: #201404; }
+  .m-none { background: var(--panel-2); color: var(--muted); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-start; }
+  .chip {
+    background: var(--chip); color: var(--chip-text); font-size: 11px;
+    padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  .chip.match { background: var(--accent); color: #06122e; font-weight: 600; }
+  .industries-col { min-width: 220px; text-align: left !important; }
+
+  .legend {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    margin: 18px 2px 0; color: var(--muted); font-size: 13px;
+  }
+  .legend .scale { display: flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 22px; height: 16px; border-radius: 4px; display: inline-block; }
+
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+  footer { margin-top: 26px; color: var(--muted); font-size: 12px; text-align: center; }
+  .count-note { color: var(--muted); font-size: 13px; margin: 14px 2px 0; }
+  code { background: var(--panel-2); padding: 1px 6px; border-radius: 5px; }
+
+  /* modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(6,10,20,0.72);
+    display: none; align-items: center; justify-content: center; padding: 24px;
+    z-index: 100; backdrop-filter: blur(3px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-card {
+    position: relative; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 26px; width: 100%; max-width: 560px;
+    max-height: 88vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .modal-x {
+    position: absolute; top: 12px; right: 16px; background: transparent; border: none;
+    color: var(--muted); font-size: 26px; cursor: pointer; line-height: 1;
+  }
+  .modal-x:hover { color: var(--text); }
+  .modal-card h2 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.01em; }
+  .modal-sub { color: var(--muted); margin: 0 0 16px; font-size: 13px; }
+  .ai-badge {
+    display: inline-block; font-size: 11px; color: var(--accent);
+    background: var(--accent-soft); padding: 3px 9px; border-radius: 999px; margin-bottom: 4px;
+  }
+  .modal-label {
+    display: block; font-size: 12px; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.05em; margin: 14px 0 6px;
+  }
+  .modal-textarea, .modal-input {
+    width: 100%; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 9px; padding: 11px 13px;
+    font-size: 14px; font-family: inherit; outline: none; line-height: 1.5;
+  }
+  .modal-textarea { resize: vertical; min-height: 200px; }
+  .modal-textarea:focus, .modal-input:focus { border-color: var(--accent); }
+  .modal-input.err { border-color: var(--danger); }
+  .modal-err { color: var(--danger); font-size: 12px; margin: 6px 0 0; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+  .btn-primary {
+    background: var(--accent); color: #06122e; border: none; border-radius: 9px;
+    padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-secondary {
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+    border-radius: 9px; padding: 10px 18px; font-size: 14px; cursor: pointer;
+  }
+  .btn-secondary:hover { color: var(--text); border-color: var(--accent); }
+  .modal-foot { color: var(--muted); font-size: 11px; margin: 14px 0 0; text-align: right; }
+  .success-check {
+    width: 54px; height: 54px; border-radius: 50%; background: #46b26a; color: #06210f;
+    font-size: 28px; display: flex; align-items: center; justify-content: center;
+    margin: 4px 0 16px; font-weight: 700;
+  }
+
+  @media (max-width: 820px) {
+    .controls-footer { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <button class="theme-btn" id="theme-btn" aria-label="Toggle color theme">☀ Light</button>
+    <span class="eyebrow">Partner Search Matrix</span>
+    <h1>Data Analytics Partner Finder</h1>
+    <p class="sub">
+      Pick the skills, industries, languages, time-zone overlap, and team size you need — each firm
+      gets a live <strong>% match</strong> weighted across everything you selected. Then hit
+      <strong>Contact</strong> on any firm to open a request pre-drafted from your criteria and send it in one step.
+    </p>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="n" id="stat-total">–</div><div class="l">Partner firms</div></div>
+    <div class="stat"><div class="n" id="stat-shown">–</div><div class="l">Matching filters</div></div>
+    <div class="stat"><div class="n" id="stat-best">–</div><div class="l">Top match</div></div>
+    <div class="stat"><div class="n" id="stat-inds">–</div><div class="l">Industries covered</div></div>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-head"><label for="search">Search</label><span class="hint">name · specialty · region</span></div>
+      <input id="search" class="search-input" type="text" placeholder="e.g. DataForge, BI boutique, Tokyo…" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><label>Skills you need</label><span class="hint">how deep the firm scores, 0–5</span></div>
+      <div class="toggle-set" id="skill-toggles"></div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><label>Industries you need</label><span class="hint">domain coverage</span></div>
+      <div class="toggle-set" id="industry-toggles"></div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><label>Spoken language</label><span class="hint">languages the team works in</span></div>
+      <div class="toggle-set" id="lang-toggles"></div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><label>Working time zone</label><span class="hint">where you need working-hours overlap</span></div>
+      <div class="toggle-set" id="tz-toggles"></div>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-head"><label>Company size</label><span class="hint">team scale</span></div>
+      <div class="toggle-set" id="size-toggles"></div>
+    </div>
+    <div class="controls-footer">
+      <span class="weight-note" id="weight-note">Nothing selected — ranking by overall skill strength.</span>
+      <button class="btn-clear" id="clear-btn">Clear all</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="matrix">
+      <thead><tr id="head-row"></tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+    <div class="empty" id="empty" style="display:none;">No firms match your search text. Clear it to see all.</div>
+  </div>
+
+  <div class="legend">
+    <div class="scale">
+      <span>Skill level:</span>
+      <span class="sw" style="background:var(--s0)"></span><span>0</span>
+      <span class="sw" style="background:var(--s1)"></span><span>1</span>
+      <span class="sw" style="background:var(--s2)"></span><span>2</span>
+      <span class="sw" style="background:var(--s3)"></span><span>3</span>
+      <span class="sw" style="background:var(--s4)"></span><span>4</span>
+      <span class="sw" style="background:var(--s5)"></span><span>5</span>
+    </div>
+    <span>· Highlighted chips = matched selection · Click a header to sort</span>
+  </div>
+  <p class="count-note">Demo dataset — fictional partner firms. Swap the <code>PARTNERS</code> array in the source to load your own.</p>
+
+  <footer>Interview Coach · demo asset · partner-search-matrix.html</footer>
+</div>
+
+<!-- Contact modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="m-firm">
+    <button class="modal-x" id="m-close" aria-label="Close">×</button>
+    <div id="m-form">
+      <h2 id="m-firm">Contact</h2>
+      <p class="modal-sub" id="m-sub"></p>
+      <span class="ai-badge">✨ AI-drafted from your selections</span>
+      <label class="modal-label" for="m-brief">Your request</label>
+      <textarea id="m-brief" class="modal-textarea" spellcheck="true"></textarea>
+      <label class="modal-label" for="m-email">Your email (so they can reply)</label>
+      <input id="m-email" class="modal-input" type="email" placeholder="you@example.com" autocomplete="email" />
+      <p class="modal-err" id="m-err" style="display:none;">Enter a valid email address so they can reach you.</p>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="m-cancel">Cancel</button>
+        <button class="btn-primary" id="m-send">Send request →</button>
+      </div>
+      <p class="modal-foot">Opens your mail app with everything pre-filled. Recipient addresses are demo placeholders (.example).</p>
+    </div>
+    <div id="m-success" style="display:none;">
+      <div class="success-check">✓</div>
+      <h2>Request sent</h2>
+      <p class="modal-sub" id="m-success-text"></p>
+      <div class="modal-actions"><button class="btn-primary" id="m-done">Done</button></div>
+      <p class="modal-foot">Opens your mail app with everything pre-filled. Recipient addresses are demo placeholders (.example).</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Data model ──────────────────────────────────────────────────────────────
+  const SKILLS = [
+    { key: "sql",   label: "SQL & Modeling" },
+    { key: "python",label: "Python / R" },
+    { key: "bi",    label: "BI & Dashboards" },
+    { key: "stats", label: "Stats & Experiments" },
+    { key: "ml",    label: "Machine Learning" },
+    { key: "eng",   label: "Data Eng / ETL" },
+    { key: "cloud", label: "Cloud & Warehouse" },
+  ];
+
+  // Fictional data-analytics partner FIRMS.
+  const PARTNERS = [
+    { name: "DataForge Labs", specialty: "Analytics engineering shop", region: "APAC", tz: "UTC+5:30", size: "Mid-size",
+      languages: ["English", "Hindi"],
+      skills: { sql:5, python:4, bi:3, stats:3, ml:2, eng:5, cloud:5 }, industries: ["Fintech","SaaS","E-commerce"] },
+    { name: "Quantly", specialty: "Product data science studio", region: "Americas", tz: "UTC-6", size: "Boutique",
+      languages: ["English", "Spanish"],
+      skills: { sql:4, python:5, bi:3, stats:5, ml:5, eng:3, cloud:4 }, industries: ["Gaming","SaaS","Media"] },
+    { name: "ClearPivot", specialty: "BI & dashboards boutique", region: "EMEA", tz: "UTC+1", size: "Boutique",
+      languages: ["Spanish", "English"],
+      skills: { sql:5, python:2, bi:5, stats:3, ml:1, eng:3, cloud:3 }, industries: ["Retail","E-commerce","Logistics"] },
+    { name: "Modelworks", specialty: "ML engineering studio", region: "EMEA", tz: "UTC+1", size: "Mid-size",
+      languages: ["English"],
+      skills: { sql:3, python:5, bi:2, stats:4, ml:5, eng:4, cloud:5 }, industries: ["Fintech","Healthcare"] },
+    { name: "NorthStar Analytics", specialty: "Full-stack analytics consultancy", region: "EMEA", tz: "UTC+1", size: "Large",
+      languages: ["German", "English"],
+      skills: { sql:4, python:3, bi:5, stats:4, ml:2, eng:2, cloud:3 }, industries: ["Media","SaaS","Government"] },
+    { name: "Streamline Data Co", specialty: "Data platform & ETL", region: "APAC", tz: "UTC+9", size: "Mid-size",
+      languages: ["Japanese", "English"],
+      skills: { sql:5, python:4, bi:2, stats:2, ml:2, eng:5, cloud:5 }, industries: ["Logistics","Gaming","Fintech"] },
+    { name: "Cohortix", specialty: "Growth & marketing analytics", region: "Americas", tz: "UTC-6", size: "Boutique",
+      languages: ["English"],
+      skills: { sql:5, python:3, bi:4, stats:5, ml:2, eng:2, cloud:3 }, industries: ["E-commerce","SaaS"] },
+    { name: "Prism Analytics", specialty: "Advanced data science", region: "EMEA", tz: "UTC+1", size: "Mid-size",
+      languages: ["Italian", "English"],
+      skills: { sql:4, python:5, bi:3, stats:5, ml:4, eng:3, cloud:4 }, industries: ["Healthcare","Fintech","Retail"] },
+    { name: "Vantage BI", specialty: "Enterprise analytics practice", region: "APAC", tz: "UTC+8", size: "Large",
+      languages: ["English", "Mandarin"],
+      skills: { sql:4, python:4, bi:5, stats:4, ml:3, eng:3, cloud:4 }, industries: ["Fintech","Logistics","Government"] },
+    { name: "Ledgerlight", specialty: "Analytics engineering shop", region: "Americas", tz: "UTC-3", size: "Boutique",
+      languages: ["Portuguese", "English"],
+      skills: { sql:5, python:3, bi:4, stats:3, ml:2, eng:5, cloud:5 }, industries: ["Retail","Media"] },
+    { name: "InsightLoop", specialty: "Experimentation practice", region: "EMEA", tz: "UTC+1", size: "Mid-size",
+      languages: ["Dutch", "English"],
+      skills: { sql:4, python:4, bi:3, stats:5, ml:3, eng:2, cloud:3 }, industries: ["SaaS","Gaming","E-commerce"] },
+    { name: "MetricWorks", specialty: "BI development studio", region: "Americas", tz: "UTC-5", size: "Large",
+      languages: ["English", "French"],
+      skills: { sql:5, python:2, bi:5, stats:2, ml:1, eng:3, cloud:4 }, industries: ["Healthcare","Government"] },
+  ];
+
+  // Dimension weights — a selected dimension contributes proportionally; inactive ones are ignored.
+  const DIM_WEIGHTS = { skills: 3, industries: 2, languages: 1.5, timezone: 1, size: 1 };
+  const REGION_ORDER = ["Americas", "EMEA", "APAC"];
+  const SIZE_ORDER = ["Boutique", "Mid-size", "Large"];
+
+  // ── State ───────────────────────────────────────────────────────────────────
+  const sel = {
+    skills: new Set(), industries: new Set(), languages: new Set(),
+    regions: new Set(), sizes: new Set(),
+  };
+  let sortKey = "match";
+  let sortDir = -1;
+  let currentFirm = null;
+  let lastTrigger = null;              // element to return focus to when the modal closes
+  const toggleRegistry = [];           // { b, val, set } for restoring saved/shared selections
+
+  const allIndustries = [...new Set(PARTNERS.flatMap(p => p.industries))].sort();
+  const allLanguages  = [...new Set(PARTNERS.flatMap(p => p.languages))].sort();
+  const allRegions    = REGION_ORDER.filter(r => PARTNERS.some(p => p.region === r));
+  const allSizes      = SIZE_ORDER.filter(s => PARTNERS.some(p => p.size === s));
+  // Valid values per dimension — restored state is filtered against these.
+  const VALID = {
+    skills: new Set(SKILLS.map(s => s.key)), industries: new Set(allIndustries),
+    languages: new Set(allLanguages), regions: new Set(allRegions), sizes: new Set(allSizes),
+  };
+  const $ = id => document.getElementById(id);
+  const labelForSkill = k => (SKILLS.find(s => s.key === k) || {}).label || k;
+
+  function anySelection() {
+    return sel.skills.size || sel.industries.size || sel.languages.size || sel.regions.size || sel.sizes.size;
+  }
+
+  // ── Match scoring (dynamic weighting across active dimensions) ───────────────
+  function matchScore(p) {
+    const active = [];
+    if (sel.skills.size) {
+      let s = 0; sel.skills.forEach(k => s += (p.skills[k] || 0) / 5);
+      active.push([s / sel.skills.size, DIM_WEIGHTS.skills]);
+    }
+    if (sel.industries.size) {
+      let h = 0; sel.industries.forEach(i => { if (p.industries.includes(i)) h++; });
+      active.push([h / sel.industries.size, DIM_WEIGHTS.industries]);
+    }
+    if (sel.languages.size) {
+      let h = 0; sel.languages.forEach(l => { if (p.languages.includes(l)) h++; });
+      active.push([h / sel.languages.size, DIM_WEIGHTS.languages]);
+    }
+    if (sel.regions.size) active.push([sel.regions.has(p.region) ? 1 : 0, DIM_WEIGHTS.timezone]);
+    if (sel.sizes.size)   active.push([sel.sizes.has(p.size) ? 1 : 0, DIM_WEIGHTS.size]);
+
+    if (!active.length) {
+      const v = SKILLS.map(s => p.skills[s.key] || 0);
+      return Math.round((v.reduce((a, b) => a + b, 0) / v.length / 5) * 100);
+    }
+    let num = 0, den = 0;
+    active.forEach(([c, w]) => { num += c * w; den += w; });
+    return Math.round((num / den) * 100);
+  }
+  function matchClass(pct) {
+    if (!anySelection()) return "m-none";
+    if (pct >= 80) return "m-hi";
+    if (pct >= 55) return "m-mid";
+    if (pct >= 30) return "m-low";
+    return "m-none";
+  }
+
+  // ── Toggle sets ─────────────────────────────────────────────────────────────
+  function makeToggles(containerId, items, set) {
+    const c = $(containerId);
+    items.forEach(it => {
+      const b = document.createElement("button");
+      b.className = "toggle"; b.textContent = it.label;
+      b.addEventListener("click", () => {
+        set.has(it.val) ? set.delete(it.val) : set.add(it.val);
+        b.classList.toggle("on");
+        if (sortKey !== "match") { sortKey = "match"; sortDir = -1; }
+        render();
+      });
+      c.append(b);
+      toggleRegistry.push({ b, val: it.val, set });
+    });
+  }
+
+  // ── Header ──────────────────────────────────────────────────────────────────
+  const headRow = $("head-row");
+  function buildHead() {
+    headRow.innerHTML = "";
+    const cols = [
+      { key: "name", label: "Partner firm", cls: "partner-col" },
+      { key: "match", label: "% Match", cls: "match-col" },
+      ...SKILLS.map(s => ({ key: s.key, label: s.label, cls: sel.skills.has(s.key) ? "sel-skill" : "" })),
+      { key: "industries", label: "Industries", cls: "industries-col" },
+    ];
+    cols.forEach(c => {
+      const th = document.createElement("th");
+      th.textContent = c.label;
+      if (c.cls) th.className = c.cls;
+      th.addEventListener("click", () => {
+        if (sortKey === c.key) sortDir *= -1;
+        else { sortKey = c.key; sortDir = (c.key === "name") ? 1 : -1; }
+        render();
+      });
+      if (c.key === sortKey) {
+        th.classList.add("sorted");
+        th.insertAdjacentHTML("beforeend", ` <span class="arrow">${sortDir === -1 ? "▼" : "▲"}</span>`);
+      }
+      headRow.append(th);
+    });
+  }
+
+  // ── Rows ────────────────────────────────────────────────────────────────────
+  function getRows() {
+    const q = $("search").value.trim().toLowerCase();
+    let rows = PARTNERS.filter(p =>
+      !q || p.name.toLowerCase().includes(q) || p.specialty.toLowerCase().includes(q)
+         || p.region.toLowerCase().includes(q) || p.tz.toLowerCase().includes(q));
+    rows = rows.map(p => ({ p, match: matchScore(p) }));
+    rows.sort((a, b) => {
+      let av, bv;
+      if (sortKey === "name")            return a.p.name.localeCompare(b.p.name) * sortDir;
+      else if (sortKey === "match")      { av = a.match; bv = b.match; }
+      else if (sortKey === "industries") { av = a.p.industries.length; bv = b.p.industries.length; }
+      else                               { av = a.p.skills[sortKey] || 0; bv = b.p.skills[sortKey] || 0; }
+      if (av === bv) return b.match - a.match;
+      return (av - bv) * sortDir;
+    });
+    return rows;
+  }
+
+  const body = $("body");
+  function render() {
+    buildHead();
+    const rows = getRows();
+    body.innerHTML = "";
+
+    rows.forEach(({ p, match }) => {
+      const tr = document.createElement("tr");
+
+      const td0 = document.createElement("td");
+      td0.className = "partner-col";
+      td0.innerHTML =
+        `<div class="p-name">${p.name}</div>` +
+        `<div class="p-meta">${p.specialty}</div>` +
+        `<div class="meta-chips">` +
+          `<span class="mchip${sel.regions.has(p.region) ? " on" : ""}">${p.region} · ${p.tz}</span>` +
+          `<span class="mchip${sel.sizes.has(p.size) ? " on" : ""}">${p.size}</span>` +
+          p.languages.map(l => `<span class="mchip${sel.languages.has(l) ? " on" : ""}">${l}</span>`).join("") +
+        `</div>`;
+      const cbtn = document.createElement("button");
+      cbtn.className = "contact-link";
+      cbtn.textContent = "✉ Contact";
+      cbtn.addEventListener("click", e => openContact(p, e.currentTarget));
+      td0.append(cbtn);
+      tr.append(td0);
+
+      const tdM = document.createElement("td");
+      tdM.className = "match-col";
+      tdM.innerHTML = `<span class="match ${matchClass(match)}">${match}%</span>`;
+      tr.append(tdM);
+
+      SKILLS.forEach(s => {
+        const v = p.skills[s.key] || 0;
+        const isSel = sel.skills.has(s.key);
+        const anySkill = sel.skills.size > 0;
+        const td = document.createElement("td");
+        const cls = ["cell", `lvl-${v}`];
+        if (isSel) cls.push("hit"); else if (anySkill) cls.push("dim");
+        td.innerHTML = `<span class="${cls.join(" ")}">${v}</span>`;
+        tr.append(td);
+      });
+
+      const tdI = document.createElement("td");
+      tdI.className = "industries-col";
+      tdI.innerHTML = `<div class="chips">${p.industries.map(i =>
+        `<span class="chip${sel.industries.has(i) ? " match" : ""}">${i}</span>`).join("")}</div>`;
+      tr.append(tdI);
+
+      body.append(tr);
+    });
+
+    $("stat-shown").textContent = rows.length;
+    $("stat-best").textContent = rows.length ? Math.max(...rows.map(r => r.match)) + "%" : "–";
+    $("empty").style.display = rows.length ? "none" : "block";
+    updateWeightNote();
+    saveState();
+  }
+
+  // ── Persist + shareable URL state ───────────────────────────────────────────
+  function currentState() {
+    return {
+      s: [...sel.skills], i: [...sel.industries], l: [...sel.languages],
+      tz: [...sel.regions], sz: [...sel.sizes],
+      q: $("search").value.trim(), sort: sortKey, dir: sortDir,
+    };
+  }
+  function saveState() {
+    const st = currentState();
+    try { localStorage.setItem("psm-state", JSON.stringify(st)); } catch (e) {}
+    try {
+      const p = new URLSearchParams();
+      ["s", "i", "l", "tz", "sz"].forEach(k => { if (st[k].length) p.set(k, st[k].join(",")); });
+      if (st.q) p.set("q", st.q);
+      if (st.sort !== "match" || st.dir !== -1) { p.set("sort", st.sort); p.set("dir", String(st.dir)); }
+      const qs = p.toString();
+      history.replaceState(null, "", qs ? "?" + qs : location.pathname + location.hash);
+    } catch (e) {}   // file:// can reject replaceState — storage still works
+  }
+  function restoreState() {
+    let st = null;
+    try {
+      const params = new URLSearchParams(location.search);
+      if ([...params.keys()].length) {
+        const g = k => { const v = params.get(k); return v ? v.split(",") : []; };
+        st = { s: g("s"), i: g("i"), l: g("l"), tz: g("tz"), sz: g("sz"),
+               q: params.get("q") || "", sort: params.get("sort") || "match",
+               dir: params.get("dir") === "1" ? 1 : -1 };
+      }
+    } catch (e) {}
+    if (!st) { try { const raw = localStorage.getItem("psm-state"); if (raw) st = JSON.parse(raw); } catch (e) {} }
+    if (!st) return;
+    (st.s  || []).forEach(v => { if (VALID.skills.has(v))     sel.skills.add(v); });
+    (st.i  || []).forEach(v => { if (VALID.industries.has(v)) sel.industries.add(v); });
+    (st.l  || []).forEach(v => { if (VALID.languages.has(v))  sel.languages.add(v); });
+    (st.tz || []).forEach(v => { if (VALID.regions.has(v))    sel.regions.add(v); });
+    (st.sz || []).forEach(v => { if (VALID.sizes.has(v))      sel.sizes.add(v); });
+    if (st.q) $("search").value = st.q;
+    if (st.sort) { sortKey = st.sort; sortDir = st.dir === 1 ? 1 : -1; }
+    toggleRegistry.forEach(({ b, val, set }) => { if (set.has(val)) b.classList.add("on"); });
+  }
+
+  // ── Theme ───────────────────────────────────────────────────────────────────
+  function applyTheme(t) {
+    if (t === "light") document.documentElement.setAttribute("data-theme", "light");
+    else document.documentElement.removeAttribute("data-theme");
+    $("theme-btn").textContent = t === "light" ? "🌙 Dark" : "☀ Light";
+  }
+  function initTheme() {
+    let t = "dark";
+    try { t = localStorage.getItem("psm-theme") || "dark"; } catch (e) {}
+    applyTheme(t);
+  }
+  function toggleTheme() {
+    const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+    applyTheme(next);
+    try { localStorage.setItem("psm-theme", next); } catch (e) {}
+  }
+
+  function updateWeightNote() {
+    const active = [];
+    if (sel.skills.size)     active.push(["Skills", DIM_WEIGHTS.skills]);
+    if (sel.industries.size) active.push(["Industries", DIM_WEIGHTS.industries]);
+    if (sel.languages.size)  active.push(["Language", DIM_WEIGHTS.languages]);
+    if (sel.regions.size)    active.push(["Time zone", DIM_WEIGHTS.timezone]);
+    if (sel.sizes.size)      active.push(["Size", DIM_WEIGHTS.size]);
+    const note = $("weight-note");
+    if (!active.length) { note.textContent = "Nothing selected — ranking by overall skill strength."; return; }
+    const total = active.reduce((a, [, w]) => a + w, 0);
+    note.textContent = "Match weighting — " +
+      active.map(([n, w]) => `${n} ${Math.round(w / total * 100)}%`).join(" · ");
+  }
+
+  // ── Contact modal + AI-drafted brief ────────────────────────────────────────
+  function listPhrase(arr) {
+    if (!arr.length) return "";
+    if (arr.length === 1) return arr[0];
+    if (arr.length === 2) return arr[0] + " and " + arr[1];
+    return arr.slice(0, -1).join(", ") + ", and " + arr[arr.length - 1];
+  }
+
+  function buildBrief(p) {
+    const pct = matchScore(p);
+    const L = [];
+    L.push(`Hi ${p.name} team,`);
+    L.push("");
+    L.push(anySelection()
+      ? `I'm exploring data-analytics partners for an upcoming initiative, and your profile stood out (${pct}% match on what I'm after).`
+      : `I'm exploring data-analytics partners for an upcoming initiative, and your overall profile looks strong.`);
+
+    const bullets = [];
+    if (sel.skills.size)     bullets.push(`Skills: ${listPhrase([...sel.skills].map(labelForSkill))}`);
+    if (sel.industries.size) bullets.push(`Industry experience: ${listPhrase([...sel.industries])}`);
+    if (sel.languages.size)  bullets.push(`Languages: ${listPhrase([...sel.languages])}`);
+    if (sel.regions.size)    bullets.push(`Time-zone overlap: ${listPhrase([...sel.regions])}`);
+    if (sel.sizes.size)      bullets.push(`Team size: ${listPhrase([...sel.sizes])}`);
+    if (bullets.length) { L.push(""); L.push("Here's what I'm looking for:"); bullets.forEach(b => L.push("• " + b)); }
+
+    const strong = [...sel.skills].filter(k => (p.skills[k] || 0) >= 4).map(labelForSkill);
+    const coveredInds = [...sel.industries].filter(i => p.industries.includes(i));
+    const why = [];
+    if (strong.length) why.push(`your depth in ${listPhrase(strong)}`);
+    if (coveredInds.length) why.push(`your track record in ${listPhrase(coveredInds)}`);
+    if (why.length) { L.push(""); L.push(`What drew me to you specifically: ${listPhrase(why)}.`); }
+
+    const gaps = [...sel.skills].filter(k => (p.skills[k] || 0) <= 2).map(labelForSkill);
+    if (gaps.length) L.push(`I'd also like to understand how you'd approach ${listPhrase(gaps)}.`);
+
+    L.push("");
+    L.push("Would you be open to a short intro call in the next week or two?");
+    L.push("");
+    L.push("Thanks!");
+    return L.join("\n");
+  }
+
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+  function openContact(p, trigger) {
+    currentFirm = p;
+    lastTrigger = trigger || null;
+    $("m-firm").textContent = "Contact " + p.name;
+    $("m-sub").textContent = `${p.specialty} · ${p.region} ${p.tz} · ${p.size} · speaks ${p.languages.join(", ")}`;
+    $("m-brief").value = buildBrief(p);
+    const em = $("m-email");
+    em.value = ""; em.classList.remove("err");
+    $("m-err").style.display = "none";
+    $("m-form").style.display = "block";
+    $("m-success").style.display = "none";
+    $("modal").classList.add("open");
+    setTimeout(() => em.focus(), 30);
+  }
+  function closeContact() {
+    $("modal").classList.remove("open");
+    currentFirm = null;
+    if (lastTrigger) { lastTrigger.focus(); lastTrigger = null; }
+  }
+  // Keep Tab focus inside the open modal.
+  function trapFocus(e) {
+    if (e.key !== "Tab") return;
+    const focusable = [...$("modal").querySelectorAll('button, input, textarea, select, a[href]')]
+      .filter(el => el.offsetParent !== null && !el.disabled);
+    if (!focusable.length) return;
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+
+  function sendContact() {
+    const em = $("m-email");
+    const email = em.value.trim();
+    const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    if (!ok) { em.classList.add("err"); $("m-err").style.display = "block"; em.focus(); return; }
+    const contact = `hello@${slug(currentFirm.name)}.example`;
+    const subject = `Analytics partnership inquiry — ${currentFirm.name}`;
+    const body = `${$("m-brief").value}\n\n— Please reply to ${email}`;
+    const mailto = `mailto:${contact}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailto;   // hand off to the user's mail client, everything pre-filled
+    $("m-success-text").innerHTML =
+      `Your email app should be opening — addressed to <strong>${contact}</strong>, brief pre-filled, reply-to set to <strong>${email}</strong>. Review and hit send.`;
+    $("m-form").style.display = "none";
+    $("m-success").style.display = "block";
+  }
+
+  // ── Wiring ──────────────────────────────────────────────────────────────────
+  $("search").addEventListener("input", render);
+  $("m-close").addEventListener("click", closeContact);
+  $("m-cancel").addEventListener("click", closeContact);
+  $("m-done").addEventListener("click", closeContact);
+  $("m-send").addEventListener("click", sendContact);
+  $("m-email").addEventListener("input", () => { $("m-email").classList.remove("err"); $("m-err").style.display = "none"; });
+  $("modal").addEventListener("click", e => { if (e.target === $("modal")) closeContact(); });
+  $("modal").addEventListener("keydown", trapFocus);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && $("modal").classList.contains("open")) closeContact(); });
+  $("theme-btn").addEventListener("click", toggleTheme);
+
+  $("clear-btn").addEventListener("click", () => {
+    Object.values(sel).forEach(s => s.clear());
+    document.querySelectorAll(".toggle.on").forEach(t => t.classList.remove("on"));
+    $("search").value = "";
+    sortKey = "match"; sortDir = -1;
+    render();
+  });
+
+  // ── Init ────────────────────────────────────────────────────────────────────
+  makeToggles("skill-toggles",    SKILLS.map(s => ({ val: s.key, label: s.label })), sel.skills);
+  makeToggles("industry-toggles", allIndustries.map(i => ({ val: i, label: i })),     sel.industries);
+  makeToggles("lang-toggles",     allLanguages.map(l => ({ val: l, label: l })),       sel.languages);
+  makeToggles("tz-toggles",       allRegions.map(r => ({ val: r, label: r })),         sel.regions);
+  makeToggles("size-toggles",     allSizes.map(s => ({ val: s, label: s })),           sel.sizes);
+  $("stat-total").textContent = PARTNERS.length;
+  $("stat-inds").textContent = allIndustries.length;
+  initTheme();
+  restoreState();   // shared-URL state wins, else last session from localStorage
+  render();
+</script>
+</body>
+</html>
